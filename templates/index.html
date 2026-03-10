@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Intelli-Credit — AI Credit Risk Analyzer</title>
+<style>
+  :root {
+    --navy: #0D1B4B;
+    --navy-mid: #1A2F6B;
+    --navy-light: #1E3A8A;
+    --gold: #F59E0B;
+    --gold-light: #FCD34D;
+    --white: #FFFFFF;
+    --off-white: #F0F4FF;
+    --light-blue: #CADCFC;
+    --muted: #94A3B8;
+    --slate: #1E293B;
+    --teal: #0EA5E9;
+    --green: #10B981;
+    --red: #EF4444;
+    --amber: #F59E0B;
+    --card-shadow: 0 4px 20px rgba(13,27,75,0.13);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--off-white); color: var(--slate); min-height: 100vh; }
+
+  /* ── Navbar ── */
+  nav {
+    background: var(--navy);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+    border-bottom: 3px solid var(--gold);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .nav-brand { display: flex; align-items: center; gap: 0.75rem; }
+  .nav-brand .logo { width: 32px; height: 32px; background: var(--gold); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--navy); font-size: 1rem; }
+  .nav-brand span { color: var(--white); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.05em; }
+  .nav-brand .sub { color: var(--light-blue); font-size: 0.75rem; font-weight: 400; }
+  .nav-badge { background: var(--gold); color: var(--navy); padding: 3px 10px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; }
+
+  /* ── Hero ── */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    padding: 3.5rem 2rem 2.5rem;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before { content: ''; position: absolute; top: -60px; right: -60px;
+    width: 300px; height: 300px; border-radius: 50%; background: rgba(245,158,11,0.07); }
+  .hero::after  { content: ''; position: absolute; bottom: -40px; left: -40px;
+    width: 200px; height: 200px; border-radius: 50%; background: rgba(14,165,233,0.06); }
+  .hero h1 { color: var(--white); font-size: 2.4rem; font-weight: 800; letter-spacing: -0.02em; }
+  .hero h1 span { color: var(--gold); }
+  .hero p { color: var(--light-blue); margin-top: 0.6rem; font-size: 1.05rem; }
+  .hero-pills { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-top: 1.4rem; }
+  .pill { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    color: var(--light-blue); padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; }
+
+  /* ── Main layout ── */
+  .main { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .grid-2 { display: grid; grid-template-columns: 400px 1fr; gap: 1.5rem; align-items: start; }
+  @media(max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* ── Cards ── */
+  .card { background: var(--white); border-radius: 14px; box-shadow: var(--card-shadow);
+    padding: 1.5rem; border: 1px solid rgba(13,27,75,0.07); }
+  .card-header { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.2rem;
+    padding-bottom: 0.9rem; border-bottom: 2px solid var(--off-white); }
+  .card-header .icon { width: 36px; height: 36px; border-radius: 8px; display: flex;
+    align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+  .card-header h2 { font-size: 1rem; font-weight: 700; color: var(--navy); }
+  .card-header p  { font-size: 0.78rem; color: var(--muted); }
+  .icon-gold  { background: rgba(245,158,11,0.12); }
+  .icon-navy  { background: rgba(13,27,75,0.1); }
+  .icon-teal  { background: rgba(14,165,233,0.1); }
+
+  /* ── Form elements ── */
+  label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--navy);
+    margin-bottom: 0.35rem; margin-top: 1rem; }
+  label:first-of-type { margin-top: 0; }
+  input[type=text], input[type=number], textarea {
+    width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid #D1D5DB;
+    border-radius: 8px; font-size: 0.9rem; color: var(--slate);
+    transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus { border-color: var(--navy-light); box-shadow: 0 0 0 3px rgba(30,58,138,0.1); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed #D1D5DB; border-radius: 10px; padding: 1.8rem 1rem;
+    text-align: center; cursor: pointer; transition: all 0.2s; background: var(--off-white);
+    margin-top: 0.4rem;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--navy-light); background: rgba(30,58,138,0.04); }
+  .upload-zone.has-file { border-color: var(--green); background: rgba(16,185,129,0.05); }
+  .upload-zone .upload-icon { font-size: 2.2rem; margin-bottom: 0.5rem; }
+  .upload-zone p { font-size: 0.85rem; color: var(--muted); }
+  .upload-zone .file-name { font-size: 0.88rem; font-weight: 600; color: var(--green); margin-top: 0.3rem; }
+  #file-input { display: none; }
+
+  /* ── Button ── */
+  .btn-analyze {
+    width: 100%; padding: 0.9rem; margin-top: 1.4rem;
+    background: var(--navy); color: var(--white);
+    border: none; border-radius: 10px; font-size: 1rem; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.03em;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  }
+  .btn-analyze:hover:not(:disabled) { background: var(--navy-mid); transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(13,27,75,0.25); }
+  .btn-analyze:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  /* ── Results panel ── */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  /* ── Decision banner ── */
+  .decision-banner {
+    border-radius: 14px; padding: 1.5rem 2rem;
+    display: flex; align-items: center; gap: 1.5rem;
+    margin-bottom: 1.5rem; flex-wrap: wrap;
+  }
+  .decision-banner.approved    { background: rgba(16,185,129,0.1); border: 2px solid var(--green); }
+  .decision-banner.caution     { background: rgba(245,158,11,0.1);  border: 2px solid var(--amber); }
+  .decision-banner.rejected    { background: rgba(239,68,68,0.1);   border: 2px solid var(--red); }
+  .decision-icon { font-size: 2.8rem; }
+  .decision-text h2 { font-size: 1.5rem; font-weight: 800; }
+  .approved  .decision-text h2 { color: var(--green); }
+  .caution   .decision-text h2 { color: var(--amber); }
+  .rejected  .decision-text h2 { color: var(--red); }
+  .decision-text p { font-size: 0.9rem; color: var(--muted); margin-top: 0.2rem; }
+  .decision-meta { display: flex; gap: 1.2rem; flex-wrap: wrap; margin-left: auto; }
+  .meta-box { background: var(--white); border-radius: 10px; padding: 0.7rem 1.2rem;
+    text-align: center; box-shadow: var(--card-shadow); min-width: 110px; }
+  .meta-box .val { font-size: 1.4rem; font-weight: 800; color: var(--navy); }
+  .meta-box .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 0; border-bottom: 2px solid #E5E7EB; margin-bottom: 1.5rem; overflow-x: auto; }
+  .tab { padding: 0.65rem 1.2rem; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap;
+    transition: all 0.2s; margin-bottom: -2px; }
+  .tab:hover { color: var(--navy); }
+  .tab.active { color: var(--navy); border-bottom-color: var(--gold); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* ── Five Cs bars ── */
+  .five-cs { display: flex; flex-direction: column; gap: 1rem; }
+  .c-row { display: grid; grid-template-columns: 110px 1fr 70px; align-items: center; gap: 0.8rem; }
+  .c-name { font-size: 0.88rem; font-weight: 700; color: var(--navy); }
+  .c-bar-bg { height: 10px; background: #E5E7EB; border-radius: 99px; overflow: hidden; }
+  .c-bar-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+  .c-score { font-size: 0.88rem; font-weight: 700; text-align: right; }
+
+  /* ── Financial table ── */
+  .fin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .fin-table th { background: var(--navy); color: var(--white); padding: 0.6rem 0.8rem;
+    text-align: left; font-size: 0.8rem; font-weight: 600; }
+  .fin-table td { padding: 0.55rem 0.8rem; border-bottom: 1px solid #F1F5F9; }
+  .fin-table tr:nth-child(even) td { background: var(--off-white); }
+  .fin-table td:last-child { font-weight: 600; color: var(--navy); }
+  .section-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted); margin: 1.2rem 0 0.5rem; }
+
+  /* ── Risk flags ── */
+  .flags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .flag { padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; }
+  .flag-red    { background: rgba(239,68,68,0.12);  color: var(--red); }
+  .flag-amber  { background: rgba(245,158,11,0.12); color: #D97706; }
+  .flag-green  { background: rgba(16,185,129,0.12); color: var(--green); }
+
+  /* ── Factor lists ── */
+  .factor-list { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .factor-list li { font-size: 0.86rem; display: flex; gap: 0.5rem; }
+  .factor-list .good { color: var(--green); }
+  .factor-list .bad  { color: var(--red); }
+
+  /* ── Spinner / Loading ── */
+  .loading { display: none; flex-direction: column; align-items: center;
+    justify-content: center; padding: 3rem; gap: 1rem; }
+  .loading.show { display: flex; }
+  .spinner { width: 48px; height: 48px; border: 4px solid var(--off-white);
+    border-top-color: var(--navy); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { color: var(--muted); font-size: 0.9rem; }
+
+  /* ── Download btn ── */
+  .btn-download {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--gold); color: var(--navy); padding: 0.7rem 1.5rem;
+    border-radius: 10px; font-weight: 700; font-size: 0.9rem;
+    text-decoration: none; transition: all 0.2s; margin-top: 1rem;
+    border: none; cursor: pointer;
+  }
+  .btn-download:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  /* ── Error ── */
+  .error-box { background: rgba(239,68,68,0.08); border: 1.5px solid var(--red);
+    border-radius: 10px; padding: 1rem 1.2rem; color: var(--red); font-size: 0.9rem; }
+
+  /* ── Steps info ── */
+  .steps { display: flex; gap: 0; margin: 1.5rem 0 2rem; }
+  .step { flex: 1; text-align: center; position: relative; }
+  .step::after { content: '→'; position: absolute; right: -8px; top: 12px;
+    color: var(--muted); font-size: 0.9rem; }
+  .step:last-child::after { display: none; }
+  .step-num { width: 36px; height: 36px; border-radius: 50%;
+    background: var(--navy); color: var(--white);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem; margin: 0 auto 0.4rem; }
+  .step p { font-size: 0.75rem; color: var(--muted); }
+
+  .explanation-box { background: var(--off-white); border-left: 4px solid var(--navy);
+    padding: 1rem 1.2rem; border-radius: 0 8px 8px 0; font-size: 0.85rem;
+    white-space: pre-line; color: var(--slate); line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav>
+  <div class="nav-brand">
+    <div class="logo">IC</div>
+    <div>
+      <span>INTELLI-CREDIT</span>
+      <div class="sub">AI-Powered Credit Risk Analyzer</div>
+    </div>
+  </div>
+  
+</nav>
+
+<!-- Hero -->
+<div class="hero">
+  <h1>Smart Credit <span>Appraisal</span> Engine</h1>
+  <p>Upload a financial document — get an instant AI-powered credit risk assessment with full CAM report</p>
+  <div class="hero-pills">
+    <span class="pill">📄 PDF Parser</span>
+    <span class="pill">🧠 ML Risk Scoring</span>
+    <span class="pill">📊 Five Cs Analysis</span>
+    <span class="pill">📝 Auto CAM Report</span>
+    <span class="pill">🇮🇳 India-Context AI</span>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+
+  <!-- How it works steps -->
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><p>Upload PDF</p></div>
+    <div class="step"><div class="step-num">2</div><p>AI Parses Doc</p></div>
+    <div class="step"><div class="step-num">3</div><p>Risk Scored</p></div>
+    <div class="step"><div class="step-num">4</div><p>CAM Generated</p></div>
+  </div>
+
+  <div class="grid-2">
+
+    <!-- LEFT: Upload Form -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <div class="icon icon-gold">📤</div>
+          <div><h2>Document Upload</h2><p>Upload a company financial PDF</p></div>
+        </div>
+
+        <!-- Upload Zone -->
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept=".pdf" onchange="fileSelected(this)"/>
+          <div class="upload-icon">📄</div>
+          <p>Click or drag & drop a PDF file here</p>
+          <p>Annual report, financial statement, bank statement</p>
+          <div class="file-name" id="file-name-display" style="display:none"></div>
+        </div>
+
+        <label>Company Name <span style="color:var(--muted);font-weight:400">(optional — auto-detected)</span></label>
+        <input type="text" id="company-name" placeholder="e.g. ABC Manufacturing Pvt Ltd"/>
+
+        <label>Requested Loan Limit (₹ Crore)</label>
+        <input type="number" id="requested-limit" value="10" min="0.1" step="0.5"/>
+
+        <label>Credit Officer Notes <span style="color:var(--muted);font-weight:400">(qualitative inputs)</span></label>
+        <textarea id="qualitative-notes" placeholder="e.g. Factory found operating at 40% capacity. Management cooperative during due diligence. Sector facing RBI regulation headwinds..."></textarea>
+
+        <button class="btn-analyze" id="analyze-btn" onclick="analyzeDocument()" disabled>
+          <span>🔍</span> Analyze Document
+        </button>
+      </div>
+
+      <!-- Tips card -->
+      <div class="card" style="margin-top:1rem">
+        <div class="card-header">
+          <div class="icon icon-teal">💡</div>
+          <div><h2>What gets extracted?</h2><p>From your PDF document</p></div>
+        </div>
+        <ul class="factor-list">
+          <li><span class="good">✓</span> Revenue, Net Profit, EBITDA</li>
+          <li><span class="good">✓</span> Total Assets, Debt, Equity, Net Worth</li>
+          <li><span class="good">✓</span> D/E Ratio, Current Ratio, Interest Coverage</li>
+          <li><span class="good">✓</span> Operating Cash Flow, DSCR</li>
+          <li><span class="good">✓</span> Legal mentions &amp; risk flag detection</li>
+          <li><span class="good">✓</span> Fraud keyword scanning</li>
+          <li><span class="good">✓</span> Negative sentiment analysis</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div>
+      <!-- Loading -->
+      <div class="loading card" id="loading">
+        <div class="spinner"></div>
+        <p id="loading-msg">Parsing PDF and running risk analysis…</p>
+      </div>
+
+      <!-- Welcome placeholder -->
+      <div class="card" id="welcome-card">
+        <div style="text-align:center; padding:2rem">
+          <div style="font-size:4rem;margin-bottom:1rem">🏦</div>
+          <h3 style="color:var(--navy);font-size:1.2rem;margin-bottom:0.5rem">Ready to Analyze</h3>
+          <p style="color:var(--muted);font-size:0.9rem">Upload a financial document on the left to get started.<br/>
+          The AI will extract financials, score the Five Cs,<br/>and generate a full Credit Appraisal Memo.</p>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="results">
+
+        <!-- Decision Banner -->
+        <div class="decision-banner" id="decision-banner">
+          <div class="decision-icon" id="decision-icon"></div>
+          <div class="decision-text">
+            <h2 id="decision-text"></h2>
+            <p id="decision-sub"></p>
+          </div>
+          <div class="decision-meta">
+            <div class="meta-box">
+              <div class="val" id="score-val"></div>
+              <div class="lbl">Risk Score</div>
+            </div>
+            <div class="meta-box">
+              <div class="val" id="grade-val"></div>
+              <div class="lbl">Risk Grade</div>
+            </div>
+            <div class="meta-box">
+              <div class="val" id="limit-val"></div>
+              <div class="lbl">Recommended</div>
+            </div>
+            <div class="meta-box">
+              <div class="val" id="rate-val"></div>
+              <div class="lbl">Interest Rate</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="card">
+          <div class="tabs">
+            <div class="tab active" onclick="switchTab('five-cs')">📊 Five Cs Scoring</div>
+            <div class="tab" onclick="switchTab('financials')">💰 Financials</div>
+            <div class="tab" onclick="switchTab('risk')">⚠️ Risk Flags</div>
+            <div class="tab" onclick="switchTab('explanation')">🔍 AI Explanation</div>
+          </div>
+
+          <!-- Five Cs Tab -->
+          <div class="tab-pane active" id="tab-five-cs">
+            <div class="five-cs" id="five-cs-bars"></div>
+            <div style="margin-top:1.5rem">
+              <div class="section-title">Strengths</div>
+              <ul class="factor-list" id="strengths-list"></ul>
+              <div class="section-title">Concerns</div>
+              <ul class="factor-list" id="concerns-list"></ul>
+            </div>
+          </div>
+
+          <!-- Financials Tab -->
+          <div class="tab-pane" id="tab-financials">
+            <div class="section-title">Income Statement</div>
+            <table class="fin-table" id="income-table"></table>
+            <div class="section-title">Balance Sheet</div>
+            <table class="fin-table" id="balance-table"></table>
+            <div class="section-title">Cash Flow</div>
+            <table class="fin-table" id="cashflow-table"></table>
+            <div class="section-title">Key Ratios</div>
+            <table class="fin-table" id="ratios-table"></table>
+          </div>
+
+          <!-- Risk Tab -->
+          <div class="tab-pane" id="tab-risk">
+            <div class="section-title">Document Risk Flags</div>
+            <div class="flags" id="risk-flags-container"></div>
+            <div style="margin-top:1.2rem">
+              <table class="fin-table">
+                <tr><th>Metric</th><th>Value</th></tr>
+                <tbody id="risk-stats-table"></tbody>
+              </table>
+            </div>
+            <div class="section-title">Detailed Factor Analysis (per C)</div>
+            <div id="detailed-cs"></div>
+          </div>
+
+          <!-- AI Explanation Tab -->
+          <div class="tab-pane" id="tab-explanation">
+            <div class="explanation-box" id="explanation-text"></div>
+          </div>
+
+        </div>
+
+        <!-- Download CAM -->
+        <div class="card" style="margin-top:1rem;text-align:center">
+          <div style="font-size:2rem;margin-bottom:0.5rem">📋</div>
+          <h3 style="color:var(--navy);margin-bottom:0.3rem">Credit Appraisal Memo (CAM)</h3>
+          <p style="color:var(--muted);font-size:0.85rem">Professional Word document covering all Five Cs of Credit</p>
+          <a class="btn-download" id="cam-download-btn" href="#" target="_blank">
+            ⬇️ Download CAM Report (.docx)
+          </a>
+        </div>
+
+      </div><!-- #results -->
+    </div>
+
+  </div><!-- .grid-2 -->
+</div><!-- .main -->
+
+<script>
+let currentFile = null;
+
+// ── Drag & drop ────────────────────────────────────────────────────────────
+const zone = document.getElementById('upload-zone');
+zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag'); });
+zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+zone.addEventListener('drop', e => {
+  e.preventDefault(); zone.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.pdf')) setFile(f);
+});
+
+function fileSelected(input) {
+  if (input.files[0]) setFile(input.files[0]);
+}
+function setFile(f) {
+  currentFile = f;
+  zone.classList.add('has-file');
+  const nm = document.getElementById('file-name-display');
+  nm.textContent = '✓ ' + f.name;
+  nm.style.display = 'block';
+  document.getElementById('analyze-btn').disabled = false;
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['five-cs','financials','risk','explanation'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+// ── Analyze ────────────────────────────────────────────────────────────────
+async function analyzeDocument() {
+  if (!currentFile) return;
+
+  // Show loading
+  document.getElementById('welcome-card').style.display = 'none';
+  document.getElementById('results').classList.remove('show');
+  const loading = document.getElementById('loading');
+  loading.classList.add('show');
+  document.getElementById('analyze-btn').disabled = true;
+
+  const msgs = [
+    'Parsing PDF document…',
+    'Extracting financial data…',
+    'Running Five Cs risk analysis…',
+    'Generating Credit Appraisal Memo…',
+  ];
+  let mi = 0;
+  const ticker = setInterval(() => {
+    document.getElementById('loading-msg').textContent = msgs[Math.min(mi++, msgs.length-1)];
+  }, 1800);
+
+  const fd = new FormData();
+  fd.append('file', currentFile);
+  fd.append('requested_limit', document.getElementById('requested-limit').value);
+  fd.append('company_name', document.getElementById('company-name').value);
+  fd.append('qualitative_notes', document.getElementById('qualitative-notes').value);
+
+  try {
+    const resp = await fetch('/analyze', { method: 'POST', body: fd });
+    const data = await resp.json();
+    clearInterval(ticker);
+    loading.classList.remove('show');
+
+    if (data.error) {
+      showError(data.error);
+      return;
+    }
+    renderResults(data);
+  } catch(e) {
+    clearInterval(ticker);
+    loading.classList.remove('show');
+    showError('Network error: ' + e.message);
+  } finally {
+    document.getElementById('analyze-btn').disabled = false;
+  }
+}
+
+// ── Render results ─────────────────────────────────────────────────────────
+function renderResults(data) {
+  const s = data.scoring;
+
+  // Decision banner
+  const banner = document.getElementById('decision-banner');
+  banner.className = 'decision-banner';
+  if (s.decision === 'Approved') {
+    banner.classList.add('approved');
+    document.getElementById('decision-icon').textContent = '✅';
+  } else if (s.decision === 'Approved with Caution') {
+    banner.classList.add('caution');
+    document.getElementById('decision-icon').textContent = '⚠️';
+  } else {
+    banner.classList.add('rejected');
+    document.getElementById('decision-icon').textContent = '❌';
+  }
+  document.getElementById('decision-text').textContent = s.decision;
+  document.getElementById('decision-sub').textContent =
+    `Company: ${data.company_name}  |  Pages Parsed: ${data.pages_parsed}  |  Confidence: ${data.extraction_confidence}%`;
+  document.getElementById('score-val').textContent  = s.overall_score + '/100';
+  document.getElementById('grade-val').textContent  = s.risk_grade;
+  document.getElementById('limit-val').textContent  = '₹' + s.recommended_limit_cr + ' Cr';
+  document.getElementById('rate-val').textContent   = s.interest_rate + '%';
+
+  // Five Cs bars
+  const colors = { good: '#10B981', ok: '#F59E0B', bad: '#EF4444' };
+  const barsEl = document.getElementById('five-cs-bars');
+  barsEl.innerHTML = '';
+  s.five_cs.forEach(c => {
+    const col = c.score >= 65 ? colors.good : c.score >= 50 ? colors.ok : colors.bad;
+    barsEl.innerHTML += `
+      <div class="c-row">
+        <div class="c-name">${c.name}<br><small style="color:var(--muted);font-weight:400">${c.weight_pct}% weight</small></div>
+        <div><div class="c-bar-bg"><div class="c-bar-fill" style="width:${c.score}%;background:${col}"></div></div></div>
+        <div class="c-score" style="color:${col}">${c.score}/100</div>
+      </div>`;
+  });
+
+  // Strengths / Concerns
+  const sl = document.getElementById('strengths-list');
+  sl.innerHTML = s.key_strengths.map(x => `<li><span class="good">✓</span> ${x}</li>`).join('') || '<li style="color:var(--muted)">None identified</li>';
+  const cl = document.getElementById('concerns-list');
+  cl.innerHTML = s.key_concerns.map(x => `<li><span class="bad">✗</span> ${x}</li>`).join('') || '<li style="color:var(--muted)">None identified</li>';
+
+  // Financial tables
+  const fin = data.financial_summary;
+  renderTable('income-table',   fin.income_statement);
+  renderTable('balance-table',  fin.balance_sheet);
+  renderTable('cashflow-table', fin.cash_flow);
+  renderTable('ratios-table',   fin.ratios);
+
+  // Risk flags
+  const flagsEl = document.getElementById('risk-flags-container');
+  if (data.risk_flags && data.risk_flags.length > 0) {
+    flagsEl.innerHTML = data.risk_flags.map(f =>
+      `<span class="flag flag-red">${f}</span>`).join('');
+  } else {
+    flagsEl.innerHTML = '<span class="flag flag-green">✓ No risk flags detected</span>';
+  }
+
+  document.getElementById('risk-stats-table').innerHTML = `
+    <tr><td>Legal Mentions in Document</td><td><strong>${data.legal_mentions}</strong></td></tr>
+    <tr><td>Fraud-Related Keywords</td><td><strong style="color:${data.fraud_keywords>0?'var(--red)':'var(--green)'}">${data.fraud_keywords}</strong></td></tr>
+    <tr><td>Extraction Confidence</td><td><strong>${data.extraction_confidence}%</strong></td></tr>
+  `;
+
+  // Detailed Five Cs
+  const detEl = document.getElementById('detailed-cs');
+  detEl.innerHTML = s.five_cs.map(c => `
+    <div style="margin-bottom:1rem;padding:0.8rem;background:var(--off-white);border-radius:8px">
+      <div style="font-weight:700;color:var(--navy);margin-bottom:0.5rem">${c.name} — ${c.score}/100</div>
+      <ul class="factor-list">
+        ${c.factors.map(f => `<li><span class="good">✓</span> ${f}</li>`).join('')}
+        ${c.deductions.map(d => `<li><span class="bad">✗</span> ${d}</li>`).join('')}
+      </ul>
+    </div>`).join('');
+
+  // AI Explanation
+  document.getElementById('explanation-text').textContent = s.explanation;
+
+  // CAM download link
+  document.getElementById('cam-download-btn').href = '/download/' + data.cam_filename;
+
+  // Show results
+  document.getElementById('results').classList.add('show');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderTable(id, obj) {
+  const el = document.getElementById(id);
+  el.innerHTML = '<tr><th>Item</th><th>Value</th></tr>' +
+    Object.entries(obj).map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+}
+
+function showError(msg) {
+  document.getElementById('welcome-card').style.display = 'none';
+  const results = document.getElementById('results');
+  results.innerHTML = `<div class="error-box">❌ ${msg}</div>`;
+  results.classList.add('show');
+}
+</script>
+</body>
+</html>
